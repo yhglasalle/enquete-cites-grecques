@@ -44,15 +44,37 @@
   function load() {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
-      if (!raw) return null;
+      if (!raw || raw.length > 500000) return null;
       const s = JSON.parse(raw);
-      if (!s || s.version !== 1) return null;
+      if (!s || typeof s !== 'object' || Array.isArray(s) || s.version !== 1) return null;
       const d = defaultState();
-      return Object.assign(d, s, {
-        seen: Object.assign({}, s.seen || {}),
-        notes: Object.assign({}, s.notes || {}),
-        visited: Object.assign({}, s.visited || {})
-      });
+      const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+      const boolMap = (v) => {
+        const out = {};
+        if (v && typeof v === 'object' && !Array.isArray(v)) {
+          Object.keys(v).slice(0, 200).forEach((k) => { if (/^[A-Za-z0-9_-]{1,64}$/.test(k)) out[k] = Boolean(v[k]); });
+        }
+        return out;
+      };
+      const notes = {};
+      if (s.notes && typeof s.notes === 'object' && !Array.isArray(s.notes)) {
+        Object.entries(s.notes).slice(0, 100).forEach(([k, v]) => {
+          if (/^[A-Za-z0-9_-]{1,64}$/.test(k) && typeof v === 'string') notes[k] = v.slice(0, 8000);
+        });
+      }
+      return {
+        ...d,
+        started: Boolean(s.started),
+        scene: SCENE_ORDER.includes(s.scene) ? s.scene : d.scene,
+        name1: str(s.name1, 60),
+        name2: str(s.name2, 60),
+        seen: boolMap(s.seen),
+        notes,
+        visited: boolMap(s.visited),
+        completed: Boolean(s.completed),
+        rulesSeen: Boolean(s.rulesSeen),
+        startedAt: Number.isFinite(Number(s.startedAt)) && s.startedAt ? Number(s.startedAt) : null
+      };
     } catch { return null; }
   }
 

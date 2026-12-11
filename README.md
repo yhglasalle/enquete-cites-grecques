@@ -3,7 +3,7 @@
 **Sur la piste de Théodoros** — un jeu de piste interactif pour la classe de 6e, à jouer sur iPad en paysage.
 
 > **Jouer :** <https://yhglasalle.github.io/enquete-cites-grecques/>  
-> **Dossier professeur :** <https://yhglasalle.github.io/enquete-cites-grecques/prof.html> (code `2026`)
+> **Dossier professeur :** <https://yhglasalle.github.io/enquete-cites-grecques/prof.html>
 
 ![Couverture](cover.png)
 
@@ -29,7 +29,7 @@ Le fond reprend l'enquête n° 2 de **Yannick Sanchez** (2019, révisée en 2026
 3. Les élèves entrent leurs deux prénoms et commencent.
 4. Ils lisent, ouvrent les questions, notent les indices et rédigent sur leur feuille.
 5. Le bouton **Carnet** garde les brouillons et permet d'imprimer la fiche.
-6. Le professeur ouvre **`prof.html`** avec le code `2026`.
+6. Le professeur ouvre **`prof.html`** avec son code professeur.
 
 L'application fonctionne hors connexion après le premier chargement. La progression et les brouillons restent dans le navigateur de l'iPad (sauvegarde locale).
 

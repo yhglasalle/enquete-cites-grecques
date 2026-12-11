@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
 <meta name="theme-color" content="#050f16">
 <title>Dossier professeur — Le monde des cités grecques</title>
 <style>
@@ -107,7 +110,6 @@
       <button class="btn primary" type="submit">Entrer</button>
     </div>
     <p class="err" id="err"></p>
-    <p class="hint">Code par défaut : 2026 (modifiable dans le fichier).</p>
   </form>
 </div>
 
@@ -215,26 +217,75 @@
 <script>
 (function () {
   'use strict';
-  const CODE = '2026';
+  /* Code professeur : seule son empreinte SHA-256 est dans le fichier.
+     Aucun déverrouillage par paramètre d'URL. */
+  const CODE_SHA256 = '158a323a7ba44870f23d96f1516dd70aa48e9a72db4ebb026b0a89e212a208ab';
   const gate = document.getElementById('gate');
   const form = document.getElementById('gateForm');
   const input = document.getElementById('code');
   const err = document.getElementById('err');
   const $ = (s) => document.querySelector(s);
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let authed = false;
+  let corrigeRendered = false;
+
+  async function sha256hex(value) {
+    if (!window.crypto || !crypto.subtle) return '';
+    try {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(value).trim()));
+      return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+    } catch (e) { return ''; }
+  }
+  function proofValid() {
+    try {
+      const raw = JSON.parse(sessionStorage.getItem('grece-prof') || 'null');
+      return !!(raw && raw.v === 2 && raw.h === CODE_SHA256 && raw.exp > Date.now());
+    } catch (e) { return false; }
+  }
+  const LOCK_KEY = 'grece_prof_lock';
+  const LOCK_DELAYS = [0, 0, 5000, 15000, 30000, 60000, 120000, 300000];
+  function lockRead() {
+    try {
+      const v = JSON.parse(localStorage.getItem(LOCK_KEY) || 'null');
+      if (!v || typeof v !== 'object') return { n: 0, until: 0, at: 0 };
+      if (Date.now() - (v.at || 0) > 15 * 60000 && !(v.until > Date.now())) return { n: 0, until: 0, at: 0 };
+      return { n: Math.min(50, Math.max(0, Number(v.n) || 0)), until: Number(v.until) || 0, at: Number(v.at) || 0 };
+    } catch (e) { return { n: 0, until: 0, at: 0 }; }
+  }
+  function lockMessage(ms) {
+    const sec = Math.ceil(ms / 1000);
+    return 'Trop d’essais. Réessaie dans ' + (sec >= 60 ? Math.ceil(sec / 60) + ' min' : sec + ' s') + '.';
+  }
 
   function unlock() {
+    authed = true;
     gate.classList.add('hidden');
-    sessionStorage.setItem('grece-prof', 'ok');
+    try {
+      sessionStorage.setItem('grece-prof', JSON.stringify({ v: 2, h: CODE_SHA256, exp: Date.now() + 6 * 3600000 }));
+    } catch (e) {}
+    if (!corrigeRendered) { corrigeRendered = true; renderCorrige(); }
+    const printParam = new URLSearchParams(location.search).get('print');
+    if (printParam === 'sheet' || printParam === 'key') setTimeout(() => preparePrint(printParam), 300);
   }
-  if (sessionStorage.getItem('grece-prof') === 'ok') gate.classList.add('hidden');
-  if (new URLSearchParams(location.search).get('code') === CODE) unlock();
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (input.value.trim() === CODE) unlock();
-    else { err.textContent = 'Code incorrect. Réessayez.'; input.select(); }
+    const remaining = Math.max(0, lockRead().until - Date.now());
+    if (remaining > 0) { err.textContent = lockMessage(remaining); return; }
+    if ((await sha256hex(input.value)) === CODE_SHA256) {
+      try { localStorage.removeItem(LOCK_KEY); } catch (e2) {}
+      unlock();
+    } else {
+      const v = lockRead();
+      v.n += 1; v.at = Date.now();
+      const delay = LOCK_DELAYS[Math.min(v.n, LOCK_DELAYS.length - 1)];
+      v.until = delay ? Date.now() + delay : 0;
+      try { localStorage.setItem(LOCK_KEY, JSON.stringify(v)); } catch (e2) {}
+      err.textContent = 'Code incorrect. Réessayez.' + (delay ? ' ' + lockMessage(delay) : '');
+      input.value = ''; input.select();
+    }
   });
-  input.focus();
+  if (proofValid()) unlock();
+  else input.focus();
 
   const NOTES = {
     q1: 'On accepte 850–950 km et 9–11 h selon l’itinéraire et les pauses. L’important est la méthode : échelle, route, vitesse moyenne.',
@@ -328,13 +379,8 @@
   window.addEventListener('afterprint', () => document.body.classList.remove('printing'));
 
   document.querySelectorAll('[data-print]').forEach((btn) => {
-    btn.addEventListener('click', () => printContent(btn.dataset.print));
+    btn.addEventListener('click', () => { if (authed) printContent(btn.dataset.print); });
   });
-
-  const printParam = new URLSearchParams(location.search).get('print');
-  if (printParam === 'sheet' || printParam === 'key') setTimeout(() => preparePrint(printParam), 300);
-
-  renderCorrige();
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
