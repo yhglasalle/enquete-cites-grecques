@@ -2,8 +2,8 @@
 
 **Sur la piste de Théodoros** — un jeu de piste interactif pour la classe de 6e, à jouer sur iPad en paysage.
 
-> **Jouer :** <https://louskyfly.github.io/enquete-cites-grecques/>  
-> **Dossier professeur :** <https://louskyfly.github.io/enquete-cites-grecques/prof.html> (code `2026`)
+> **Jouer :** <https://yhglasalle.github.io/enquete-cites-grecques/>  
+> **Dossier professeur :** <https://yhglasalle.github.io/enquete-cites-grecques/prof.html> (code `2026`)
 
 ![Couverture](cover.png)
 
@@ -75,7 +75,7 @@ git commit -m "Le monde des cités grecques — activité interactive"
 git push
 ```
 
-L'URL publique est <https://louskyfly.github.io/enquete-cites-grecques/>.
+L'URL publique est <https://yhglasalle.github.io/enquete-cites-grecques/>.
 
 ## Crédits
 
